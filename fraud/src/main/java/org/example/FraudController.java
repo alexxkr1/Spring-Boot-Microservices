@@ -12,7 +12,7 @@ public class FraudController {
     private final FraudService fraudService;
 
     @GetMapping("/{customerId}")
-    public FraudCheckResponse checkFraud(@PathVariable Integer customerId){
+    public FraudCheckResponse checkFraud(@PathVariable("customerId") Integer customerId){
         boolean isFraudulentCustomer = fraudService.isFraudulentCustomer(customerId);
         log.info("Fraud check request for customer {}", customerId);
         return new FraudCheckResponse(isFraudulentCustomer);

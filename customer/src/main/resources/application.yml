@@ -10,4 +10,8 @@ spring:
     url: jdbc:h2:mem:customerDb
     driverClassName: org.h2.Driver
   application:
-    name: customer
+    name: customer-service
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
