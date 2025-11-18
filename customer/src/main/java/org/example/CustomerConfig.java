@@ -7,6 +7,8 @@ import org.springframework.web.client.RestTemplate;
 
 @Configuration
 public class CustomerConfig {
+    public static final String EXCHANGE_NAME = "internal.exchange";
+    public static final String ROUTING_KEY = "internal.notification.routing-key";
 
     @Bean
     @LoadBalanced

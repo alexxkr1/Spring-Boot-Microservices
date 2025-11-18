@@ -1,6 +1,7 @@
 package org.example;
 
 import lombok.AllArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -10,6 +11,7 @@ import org.springframework.web.client.RestTemplate;
 public class CustomerService {
     private final CustomerRepository customerRepository;
     private final RestTemplate restTemplate;
+    private final CustomerProducer customerProducer;
 
     @Transactional
     public void registerCustomer(CustomerRegistrationRequest request) {
@@ -30,6 +32,8 @@ public class CustomerService {
         if (fraudCheckResponse.isFraudulentCustomer()){
             throw new IllegalArgumentException("Fraudster");
         }
+
+        customerProducer.sendSuccessNotification(customer.getId());
     }
 
 }
