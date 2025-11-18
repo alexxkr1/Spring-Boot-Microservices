@@ -1,0 +1,10 @@
+services:
+  postgres:
+    container_name: postgres
+    environment:
+      POSTGRES_USER: alex
+      POSTGRES_PASSWORD: password
+      PGDATA: /data/postgres
+
+
+volumes
