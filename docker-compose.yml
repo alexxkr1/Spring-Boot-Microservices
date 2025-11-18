@@ -1,10 +1,102 @@
+version: '3.8'
+
 services:
-  postgres:
-    container_name: postgres
+  rabbitmq:
+    image: rabbitmq:latest
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    configs:
+      - source: rabbitmq-plugins
+        target: /etc/rabbitmq/enabled_plugins
+    networks:
+      - microservices-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+
+  # 2. Service Discovery
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - microservices-net
     environment:
-      POSTGRES_USER: alex
-      POSTGRES_PASSWORD: password
-      PGDATA: /data/postgres
+      # Use the container name for self-registration config (since it's not fetching/registering)
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # 3. Microservice Clients
+  fraud:
+    build:
+      context: .
+      dockerfile: fraud/Dockerfile
+    container_name: fraud
+    ports:
+      - "8081:8081"
+    networks:
+      - microservices-net
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+  customer:
+    build:
+      context: .
+      dockerfile: customer/Dockerfile
+    container_name: customer
+    ports:
+      - "8080:8080"
+    networks:
+      - microservices-net
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+  notification:
+    build:
+      context: .
+      dockerfile: notification/Dockerfile
+    container_name: notification
+    ports:
+      - "8082:8082"
+    networks:
+      - microservices-net
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+configs:
+  rabbitmq-plugins:
+    file: ./rabbitmq_plugins.conf
+
+volumes:
+  rabbitmq-lib:
+    driver: local
+  rabbitmq-log:
+    driver: local
 
 
-volumes
+networks:
+  microservices-net:
+    driver: bridge
