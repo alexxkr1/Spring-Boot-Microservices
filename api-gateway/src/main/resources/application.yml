@@ -1,0 +1,80 @@
+server:
+  port: 8000
+
+
+management:
+  endpoint:
+    gateway:
+      access: read-only
+    web:
+      exposure:
+        include: gateway
+  endpoints:
+    web:
+      exposure:
+        include: routes,health,info,gateway
+
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+    org.springframework.cloud.client.loadbalancer: DEBUG
+    reactor.netty.http.client: DEBUG
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+spring:
+  main:
+    webApplicationType: reactive
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: customer-route
+              uri: lb://customer-service
+              predicates:
+                - Path=/api/v1/customers/**
+            - id: fraud-route
+              uri: lb://fraud-service
+              predicates:
+                - Path=/api/v1/frauds/**
+
+            - id: NOTIFICATION-SERVICE
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/v1/notifications/**
+
+            # === SWAGGER DOC ROUTES ===
+            - id: customer-api-docs
+              uri: lb://customer-service
+              predicates:
+                - Path=/docs/customer/v3/api-docs
+              filters:
+                - StripPrefix=2
+
+            - id: fraud-api-docs
+              uri: lb://fraud-service
+              predicates:
+                - Path=/docs/fraud/v3/api-docs
+              filters:
+                - StripPrefix=2
+
+#TODO: Only shows first fetched docs in UI
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: Customer Service
+        url: /docs/customer/v3/api-docs
+      - name: Fraud Service
+        url: /docs/fraud/v3/api-docs
+#      - name: Notification Service
+#        url: /docs/notification/v3/api-docs
